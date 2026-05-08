@@ -4,13 +4,30 @@
  */
 
 import { motion, AnimatePresence } from 'motion/react';
-import { useState } from 'react';
-import { Music, Info, Mic2, Tv, X, ChevronRight, Quote, MapPin, Calendar } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { Music, Info, Mic2, Tv, X, ChevronRight, Quote, MapPin, Calendar, Globe } from 'lucide-react';
 import { MAO_BUYI_DATA } from './constants';
+import { useLanguage } from './hooks/useLanguage';
 
 export default function App() {
+  const { language, setLanguage, t } = useLanguage();
   const [selectedSong, setSelectedSong] = useState<typeof MAO_BUYI_DATA.albums[0]['tracks'][0] | null>(null);
   const [expandedAlbums, setExpandedAlbums] = useState<string[]>([]);
+  const [isLanguageMenuOpen, setIsLanguageMenuOpen] = useState(false);
+  const languageMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (languageMenuRef.current && !languageMenuRef.current.contains(event.target as Node)) {
+        setIsLanguageMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
 
   const toggleAlbum = (albumName: string) => {
     setExpandedAlbums(prev => 
@@ -39,8 +56,53 @@ export default function App() {
     }
   };
 
+  const languages = [
+    { code: 'zh', name: '中文', flag: '🇨🇳' },
+    { code: 'ja', name: '日本語', flag: '🇯🇵' },
+    { code: 'en', name: 'English', flag: '🇺🇸' },
+    { code: 'th', name: 'ไทย', flag: '🇹🇭' }
+  ];
+
   return (
     <div className="min-h-screen bg-natural-bg text-natural-text font-sans selection:bg-natural-accent/20">
+      {/* Language Selector */}
+      <div className="fixed top-6 right-6 z-40" ref={languageMenuRef}>
+        <button
+          onClick={() => setIsLanguageMenuOpen(!isLanguageMenuOpen)}
+          className="bg-white/80 backdrop-blur-xl px-4 py-2 rounded-full shadow-soft border border-white/40 flex items-center gap-2 hover:bg-white/90 transition-colors"
+        >
+          <Globe className="w-4 h-4 text-natural-accent" />
+          <span className="text-sm font-medium">{languages.find(l => l.code === language)?.flag}</span>
+          <ChevronRight className={`w-4 h-4 transition-transform ${isLanguageMenuOpen ? 'rotate-90' : ''}`} />
+        </button>
+
+        <AnimatePresence>
+          {isLanguageMenuOpen && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: -10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: -10 }}
+              className="absolute top-full right-0 mt-2 bg-white/90 backdrop-blur-xl rounded-2xl shadow-soft border border-white/40 overflow-hidden min-w-[120px]"
+            >
+              {languages.map((lang) => (
+                <button
+                  key={lang.code}
+                  onClick={() => {
+                    setLanguage(lang.code as any);
+                    setIsLanguageMenuOpen(false);
+                  }}
+                  className={`w-full px-4 py-3 text-left hover:bg-natural-accent/10 transition-colors flex items-center gap-3 ${
+                    language === lang.code ? 'bg-natural-accent/20 text-natural-accent' : ''
+                  }`}
+                >
+                  <span>{lang.flag}</span>
+                  <span className="text-sm font-medium">{lang.name}</span>
+                </button>
+              ))}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
       <main className="max-w-6xl mx-auto px-6 py-12 md:py-20">
         <motion.div 
           variants={containerVariants}
@@ -59,21 +121,21 @@ export default function App() {
                   referrerPolicy="no-referrer"
                 />
                 <div className="absolute bottom-6 left-6 right-6 h-14 bg-white/30 backdrop-blur-xl rounded-full flex items-center justify-center border border-white/40 shadow-lg">
-                  <span className="text-[10px] uppercase tracking-[0.3em] font-bold text-natural-text">The Soulful Voice</span>
+                  <span className="text-[10px] uppercase tracking-[0.3em] font-bold text-natural-text">{t('theSoulfulVoice')}</span>
                 </div>
               </div>
             </motion.div>
 
             <motion.div variants={itemVariants}>
               <h1 className="serif text-6xl md:text-7xl font-bold mb-3 tracking-tighter whitespace-nowrap">
-                {MAO_BUYI_DATA.name}
+                {t('name')}
               </h1>
               <p className="serif text-xl italic opacity-60 mb-8 tracking-wide">
-                {MAO_BUYI_DATA.englishName}
+                {t('englishName')}
               </p>
               
               <div className="flex flex-wrap gap-2 mb-10">
-                {MAO_BUYI_DATA.tags.map(tag => (
+                {t('tags').map((tag: string) => (
                   <span key={tag} className="px-4 py-1.5 rounded-full border border-natural-accent/30 text-[11px] font-medium uppercase tracking-widest text-natural-accent">
                     {tag}
                   </span>
@@ -87,12 +149,12 @@ export default function App() {
                 
                 <div className="grid grid-cols-1 gap-2 pt-6 border-t border-natural-accent/10 text-[10px] uppercase tracking-widest opacity-50 font-bold">
                   <div className="flex justify-between">
-                    <span>Birth</span>
-                    <span>{MAO_BUYI_DATA.birthDate}</span>
+                    <span>{t('birth')}</span>
+                    <span>{t('birthDate')}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Place</span>
-                    <span>{MAO_BUYI_DATA.birthPlace}</span>
+                    <span>{t('place')}</span>
+                    <span>{t('birthPlace')}</span>
                   </div>
                 </div>
               </div>
@@ -106,14 +168,14 @@ export default function App() {
             <motion.section variants={itemVariants} className="space-y-6">
               <div className="flex justify-between items-end">
                 <div className="serif">
-                  <h2 className="text-3xl font-bold mb-1 tracking-tight">人物志</h2>
-                  <p className="text-[10px] tracking-[0.4em] opacity-40 uppercase font-black">Biography</p>
+                  <h2 className="text-3xl font-bold mb-1 tracking-tight">{t('biography')}</h2>
+                  <p className="text-[10px] tracking-[0.4em] opacity-40 uppercase font-black">{t('biographySub')}</p>
                 </div>
                 <Info className="w-6 h-6 opacity-20" />
               </div>
               <div className="bg-white/40 p-8 rounded-[40px] shadow-soft border border-white/20">
                 <p className="body-font text-lg leading-loose text-natural-text/90 text-justify">
-                  {MAO_BUYI_DATA.bio}
+                  {t('bio')}
                 </p>
               </div>
             </motion.section>
@@ -122,15 +184,15 @@ export default function App() {
             <motion.section variants={itemVariants} className="space-y-8">
               <div className="flex items-center gap-6">
                 <div className="serif">
-                  <h2 className="text-3xl font-bold mb-1 tracking-tight">音乐作品</h2>
-                  <p className="text-[10px] tracking-[0.4em] opacity-40 uppercase font-black">Discography</p>
+                  <h2 className="text-3xl font-bold mb-1 tracking-tight">{t('discography')}</h2>
+                  <p className="text-[10px] tracking-[0.4em] opacity-40 uppercase font-black">{t('discographySub')}</p>
                 </div>
                 <div className="h-[1px] flex-grow bg-natural-accent/10"></div>
                 <Music className="w-6 h-6 opacity-20" />
               </div>
 
               <div className="space-y-6">
-                {MAO_BUYI_DATA.albums.map((album) => (
+                {t('albums').map((album: any) => (
                   <div 
                     key={album.name}
                     className="bg-white/40 rounded-[40px] shadow-soft border border-white/20 overflow-hidden transition-all duration-500"
@@ -160,7 +222,7 @@ export default function App() {
                           transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
                         >
                           <div className="px-8 pb-10 grid grid-cols-1 md:grid-cols-2 gap-4 border-t border-natural-accent/5 pt-8">
-                            {album.tracks.map((track) => (
+                            {album.tracks.map((track: any) => (
                               <button 
                                 key={track.id}
                                 onClick={() => setSelectedSong(track)}
@@ -170,7 +232,7 @@ export default function App() {
                                   <h4 className="serif font-bold text-natural-text group-hover:text-natural-accent transition-colors">《{track.name}》</h4>
                                   <p className="text-[10px] opacity-40 line-clamp-1">{track.desc}</p>
                                 </div>
-                                <span className="text-[9px] uppercase font-black tracking-widest opacity-0 group-hover:opacity-40 transition-opacity">Lyrics</span>
+                                <span className="text-[9px] uppercase font-black tracking-widest opacity-0 group-hover:opacity-40 transition-opacity">{t('lyrics')}</span>
                               </button>
                             ))}
                           </div>
@@ -186,15 +248,15 @@ export default function App() {
             <motion.section variants={itemVariants} className="space-y-8">
               <div className="flex items-center gap-6">
                 <div className="serif">
-                  <h2 className="text-3xl font-bold mb-1 tracking-tight">巡演信息</h2>
-                  <p className="text-[10px] tracking-[0.4em] opacity-40 uppercase font-black">Concert Tour</p>
+                  <h2 className="text-3xl font-bold mb-1 tracking-tight">{t('concertTour')}</h2>
+                  <p className="text-[10px] tracking-[0.4em] opacity-40 uppercase font-black">{t('concertTourSub')}</p>
                 </div>
                 <div className="h-[1px] flex-grow bg-natural-accent/10"></div>
                 <MapPin className="w-6 h-6 opacity-20" />
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {MAO_BUYI_DATA.concerts.map((concert, idx) => (
+                {t('concerts').map((concert: any, idx: number) => (
                   <div key={idx} className="bg-white/40 p-6 rounded-3xl border border-white/20 shadow-soft flex items-center justify-between group hover:bg-white/60 transition-colors">
                     <div className="space-y-2">
                       <div className="flex items-center gap-2 text-natural-accent">
@@ -216,15 +278,15 @@ export default function App() {
             <motion.section variants={itemVariants} className="space-y-8">
               <div className="flex items-center gap-6">
                 <div className="serif">
-                  <h2 className="text-3xl font-bold mb-1 tracking-tight">综艺历程</h2>
-                  <p className="text-[10px] tracking-[0.4em] opacity-40 uppercase font-black">Variety Experience</p>
+                  <h2 className="text-3xl font-bold mb-1 tracking-tight">{t('varietyExperience')}</h2>
+                  <p className="text-[10px] tracking-[0.4em] opacity-40 uppercase font-black">{t('varietyExperienceSub')}</p>
                 </div>
                 <div className="h-[1px] flex-grow bg-natural-accent/10"></div>
                 <Tv className="w-6 h-6 opacity-20" />
               </div>
 
               <div className="grid grid-cols-1 gap-4">
-                {MAO_BUYI_DATA.shows.map((show, idx) => (
+                {t('shows').map((show: any, idx: number) => (
                   <div key={idx} className="flex gap-6 items-start group">
                     <div className="w-16 pt-1 text-[11px] font-black opacity-30 tracking-tighter group-hover:opacity-100 transition-opacity whitespace-nowrap">
                       {show.year}
@@ -242,7 +304,7 @@ export default function App() {
             <motion.div variants={itemVariants} className="pt-12 flex justify-center">
               <button className="bg-natural-accent text-white px-12 py-5 rounded-full shadow-2xl shadow-natural-accent/30 flex items-center gap-3 transition-transform hover:scale-105 active:scale-95 group cursor-pointer">
                 <Mic2 className="w-5 h-5" />
-                <span className="serif tracking-[0.2em] uppercase font-bold text-sm">关注毛毛的音乐</span>
+                <span className="serif tracking-[0.2em] uppercase font-bold text-sm">{t('followMusic')}</span>
               </button>
             </motion.div>
           </div>
@@ -250,7 +312,7 @@ export default function App() {
       </main>
 
       <footer className="pb-20 text-center text-[10px] uppercase tracking-[0.5em] opacity-30 font-bold">
-        The Warmest Voice in the Ordinary Life · Mao Buyi
+        {t('footer')}
       </footer>
 
       {/* Lyrics Modal */}
@@ -280,7 +342,7 @@ export default function App() {
               <div className="text-center space-y-8">
                 <div className="space-y-2">
                   <h3 className="serif text-4xl font-bold">《{selectedSong.name}》</h3>
-                  <p className="text-natural-accent/50 uppercase tracking-[0.3em] text-[10px] font-bold">Lyrics</p>
+                  <p className="text-natural-accent/50 uppercase tracking-[0.3em] text-[10px] font-bold">{t('lyrics')}</p>
                 </div>
                 
                 <Quote className="w-10 h-10 text-natural-accent/10 mx-auto" />
@@ -294,7 +356,7 @@ export default function App() {
                     onClick={() => setSelectedSong(null)}
                     className="serif text-xs tracking-widest uppercase font-bold opacity-40 hover:opacity-100 transition-opacity cursor-pointer"
                   >
-                    关闭
+                    {t('close')}
                   </button>
                 </div>
               </div>
