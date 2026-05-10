@@ -22,6 +22,14 @@ export const translations = {
     footer: 'The Warmest Voice in the Ordinary Life · Mao Buyi',
     birth: 'Birth',
     place: 'Place',
+    nav: {
+      home: '主页',
+      about: '歌手介绍',
+      timeline: '时间线',
+      tours: '巡演信息',
+      variety: '综艺历程',
+      messages: '粉丝留言'
+    },
     albums: [
       {
         name: '平凡的一天',
